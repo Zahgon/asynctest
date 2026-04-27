@@ -52,63 +52,38 @@ class _fail_on:
         return func
 
     def update(self, checks, override=True):
-        if override:
-            self.checks.update(checks)
-        else:
-            for check, value in checks.items():
-                self.checks.setdefault(check, value)
+        pass
 
     def copy(self):
-        return _fail_on(self.checks.copy())
+        pass
 
     def get_checks(self, case):
         # cache the result so it's consistent across calls to get_checks()
-        if self._computed_checks is None:
-            checks = DEFAULTS.copy()
-
-            try:
-                checks.update(getattr(case, _FAIL_ON_ATTR, None).checks)
-            except AttributeError:
-                pass
-
-            checks.update(self.checks)
-            self._computed_checks = checks
-
-        return self._computed_checks
+        pass
 
     def before_test(self, case):
-        checks = self.get_checks(case)
-        for check in filter(checks.get, checks):
-            try:
-                getattr(self, "before_test_" + check)(case)
-            except (AttributeError, TypeError):
-                pass
+        pass
 
     def check_test(self, case):
-        checks = self.get_checks(case)
-        for check in filter(checks.get, checks):
-            getattr(self, check)(case)
+        pass
 
     # checks
 
     @staticmethod
     def unused_loop(case):
-        if not case.loop._asynctest_ran:
-            case.fail("Loop did not run during the test")
+        pass
 
     @staticmethod
     def _is_live_timer_handle(handle):
-        return isinstance(handle, TimerHandle) and not handle._cancelled
+        pass
 
     @classmethod
     def _live_timer_handles(cls, loop):
-        return filter(cls._is_live_timer_handle, loop._scheduled)
+        pass
 
     @classmethod
     def active_handles(cls, case):
-        handles = tuple(cls._live_timer_handles(case.loop))
-        if handles:
-            case.fail("Loop contained unfinished work {!r}".format(handles))
+        pass
 
 
 def fail_on(**kwargs):
@@ -126,21 +101,18 @@ def fail_on(**kwargs):
 
 
 def _fail_on_all(flag, func):
-    checker = _fail_on(dict((arg, flag) for arg in DEFAULTS))
-    return checker if func is None else checker(func)
+    pass
 
 
 def strict(func=None):
     """
     Activate strict checking of the state of the loop after a test ran.
     """
-    # documented in asynctest.case.rst
-    return _fail_on_all(True, func)
+    pass
 
 
 def lenient(func=None):
     """
     Deactivate all checks after a test ran.
     """
-    # documented in asynctest.case.rst
-    return _fail_on_all(False, func)
+    pass

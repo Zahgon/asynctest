@@ -73,10 +73,7 @@ def fd(fileobj):
                        a file-like object or
                        a :class:`~asynctest.FileDescriptor`.
     """
-    try:
-        return fileobj if isinstance(fileobj, FileDescriptor) else fileobj.fileno()
-    except Exception:
-        raise ValueError
+    pass
 
 
 def isfilemock(obj):
@@ -84,12 +81,7 @@ def isfilemock(obj):
     Return ``True`` if the ``obj`` or ``obj.fileno()`` is
     a :class:`asynctest.FileDescriptor`.
     """
-    try:
-        return (isinstance(obj, FileDescriptor) or
-                isinstance(obj.fileno(), FileDescriptor))
-    except AttributeError:
-        # obj has no attribute fileno()
-        return False
+    pass
 
 
 class FileMock(mock.Mock):
@@ -110,7 +102,7 @@ class FileMock(mock.Mock):
 
     def _get_child_mock(self, *args, **kwargs):
         # A FileMock returns a Mock by default, not a FileMock
-        return mock.Mock(**kwargs)
+        pass
 
 
 class SocketMock(FileMock):
@@ -145,11 +137,7 @@ if ssl:
 
 
 def _set_event_ready(fileobj, loop, event):
-    selector = loop._selector
-    fd = selector._fileobj_lookup(fileobj)
-
-    if fd in selector._fd_to_key:
-        loop._process_events([(selector._fd_to_key[fd], event)])
+    pass
 
 
 def set_read_ready(fileobj, loop):
@@ -179,10 +167,7 @@ def set_read_ready(fileobj, loop):
 
     .. versionadded:: 0.4
     """
-    # since the selector would notify of events at the beginning of the next
-    # iteration, we let this iteration finish before actually scheduling the
-    # reader (hence the call_soon)
-    loop.call_soon_threadsafe(_set_event_ready, fileobj, loop, selectors.EVENT_READ)
+    pass
 
 
 def set_write_ready(fileobj, loop):
@@ -197,7 +182,7 @@ def set_write_ready(fileobj, loop):
 
     .. versionadded:: 0.4
     """
-    loop.call_soon_threadsafe(_set_event_ready, fileobj, loop, selectors.EVENT_WRITE)
+    pass
 
 
 class TestSelector(selectors._BaseSelectorImpl):
@@ -223,10 +208,7 @@ class TestSelector(selectors._BaseSelectorImpl):
                                                    selector.get_map())
 
     def _fileobj_lookup(self, fileobj):
-        if isfilemock(fileobj):
-            return fd(fileobj)
-
-        return super()._fileobj_lookup(fileobj)
+        pass
 
     def register(self, fileobj, events, data=None):
         """
@@ -240,12 +222,7 @@ class TestSelector(selectors._BaseSelectorImpl):
 
         See :meth:`selectors.BaseSelector.register`.
         """
-        if isfilemock(fileobj) or self._selector is None:
-            key = super().register(fileobj, events, data)
-        else:
-            key = self._selector.register(fileobj, events, data)
-
-        return key
+        pass
 
     def unregister(self, fileobj):
         """
@@ -253,12 +230,7 @@ class TestSelector(selectors._BaseSelectorImpl):
 
         See :meth:`selectors.BaseSelector.unregister`.
         """
-        if isfilemock(fileobj) or self._selector is None:
-            key = super().unregister(fileobj)
-        else:
-            key = self._selector.unregister(fileobj)
-
-        return key
+        pass
 
     def modify(self, fileobj, events, data=None):
         """
@@ -268,12 +240,7 @@ class TestSelector(selectors._BaseSelectorImpl):
 
         See :meth:`selectors.BaseSelector.modify`.
         """
-        if isfilemock(fileobj) or self._selector is None:
-            key = super().modify(fileobj, events, data)
-        else:
-            key = self._selector.modify(fileobj, events, data)
-
-        return key
+        pass
 
     def select(self, timeout=None):
         """
@@ -283,10 +250,7 @@ class TestSelector(selectors._BaseSelectorImpl):
 
         See :meth:`selectors.BaseSelector.select`.
         """
-        if self._selector is None:
-            return []
-
-        return self._selector.select(timeout)
+        pass
 
     def close(self):
         """
@@ -296,70 +260,37 @@ class TestSelector(selectors._BaseSelectorImpl):
 
         See :meth:`selectors.BaseSelector.close`.
         """
-        if self._selector is not None:
-            self._selector.close()
-
-        super().close()
+        pass
 
 
 def get_registered_events(selector):
-    watched_events = []
-    for event in selector.get_map().values():
-        watched_events.append(event)
-
-    if selector._selector is not None:
-        # this is our TestSelector, wrapping a true selector object
-        for event in selector._selector.get_map().values():
-            watched_events.append(event)
-
-    return set(watched_events)
+    pass
 
 
 if hasattr(asyncio, "format_helpers"):
     # Python 3.7+
     def _format_callback(handle):
-        return asyncio.format_helpers._format_callback(handle._callback,
-                                                       handle._args, None)
+        pass
 elif hasattr(asyncio.events, "_format_args_and_kwargs"):
     # Python 3.5, 3.6
     def _format_callback(handle):
-        return asyncio.events._format_callback(handle._callback, handle._args,
-                                               None)
+        pass
 else:
     # Python 3.4
     def _format_callback(handle):
-        return asyncio.events._format_callback(handle._callback, handle._args)
+        pass
 
 
 def _format_event(event):
-    callbacks = []
-
-    if event.events & selectors.EVENT_READ:
-        callbacks.append("add_reader({}, {})".format(
-            event.fileobj, _format_callback(event.data[0])))
-
-    if event.events & selectors.EVENT_WRITE:
-        callbacks.append("add_writer({}, {})".format(
-            event.fileobj, _format_callback(event.data[1])))
-
-    return callbacks
+    pass
 
 
 def fail_on_before_test_active_selector_callbacks(case):
-    case._active_selector_callbacks = get_registered_events(
-        case.loop._selector)
+    pass
 
 
 def fail_on_active_selector_callbacks(case):
-    ignored_events = case._active_selector_callbacks
-    active_events = get_registered_events(case.loop._selector)
-
-    output = ["some events watched during the tests were not removed:"]
-    for c in map(_format_event, active_events - ignored_events):
-        output.extend(c)
-
-    if len(output) > 1:
-        case.fail("\n - ".join(output))
+    pass
 
 
 _fail_on.DEFAULTS["active_selector_callbacks"] = False

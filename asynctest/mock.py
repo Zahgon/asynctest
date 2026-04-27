@@ -72,19 +72,7 @@ def _get_async_iter(mock):
 
     See: https://www.python.org/dev/peps/pep-0525/#id23
     """
-    def __aiter__():
-        return_value = mock.__aiter__._mock_return_value
-        if return_value is DEFAULT:
-            iterator = iter([])
-        else:
-            iterator = iter(return_value)
-
-        return _AsyncIterator(iterator)
-
-    if asyncio.iscoroutinefunction(mock.__aiter__):
-        return asyncio.coroutine(__aiter__)
-
-    return __aiter__
+    pass
 
 
 unittest.mock._side_effect_methods["__aiter__"] = _get_async_iter
@@ -106,22 +94,11 @@ def _make_native_coroutine(coroutine):
     Wrap a coroutine (or any function returning an awaitable) in a native
     coroutine.
     """
-    if inspect.iscoroutinefunction(coroutine):
-        # Nothing to do.
-        return coroutine
-
-    @functools.wraps(coroutine)
-    async def wrapper(*args, **kwargs):
-        return await coroutine(*args, **kwargs)
-
-    return wrapper
+    pass
 
 
 def _is_started(patching):
-    if isinstance(patching, _patch_dict):
-        return patching._is_started
-    else:
-        return unittest.mock._is_started(patching)
+    pass
 
 
 class FakeInheritanceMeta(type):
@@ -139,8 +116,7 @@ class FakeInheritanceMeta(type):
 
     @staticmethod
     def __new(cls, *args, **kwargs):
-        new = type(cls.__name__, (cls, ), {'__doc__': cls.__doc__})
-        return object.__new__(new, *args, **kwargs)
+        pass
 
     def __instancecheck__(cls, obj):
         # That's tricky, each type(mock) is actually a subclass of the actual
@@ -161,49 +137,23 @@ class FakeInheritanceMeta(type):
 
 
 def _get_is_coroutine(self):
-    return self.__dict__['_mock_is_coroutine']
+    pass
 
 
 def _set_is_coroutine(self, value):
     # property setters and getters are overridden by Mock(), we need to
     # update the dict to add values
-    value = _is_coroutine if bool(value) else False
-    self.__dict__['_mock_is_coroutine'] = value
+    pass
 
 
 # _mock_add_spec() is the actual private implementation in unittest.mock, we
 # override it to support coroutines in the metaclass.
 def _mock_add_spec(self, spec, *args, **kwargs):
-    unittest.mock.NonCallableMock._mock_add_spec(self, spec, *args, **kwargs)
-
-    _spec_coroutines = []
-    for attr in dir(spec):
-        if asyncio.iscoroutinefunction(getattr(spec, attr)):
-            _spec_coroutines.append(attr)
-
-    self.__dict__['_spec_coroutines'] = _spec_coroutines
+    pass
 
 
 def _get_child_mock(self, *args, **kwargs):
-    _new_name = kwargs.get("_new_name")
-    if _new_name in self.__dict__['_spec_coroutines']:
-        return CoroutineMock(*args, **kwargs)
-
-    _type = type(self)
-
-    if issubclass(_type, MagicMock) and _new_name in async_magic_coroutines:
-        klass = CoroutineMock
-    elif issubclass(_type, CoroutineMock):
-        klass = MagicMock
-    elif not issubclass(_type, unittest.mock.CallableMixin):
-        if issubclass(_type, unittest.mock.NonCallableMagicMock):
-            klass = MagicMock
-        elif issubclass(_type, NonCallableMock):
-            klass = Mock
-    else:
-        klass = _type.__mro__[1]
-
-    return klass(*args, **kwargs)
+    pass
 
 
 class MockMetaMixin(FakeInheritanceMeta):
@@ -265,27 +215,10 @@ class AsyncMagicMixin:
         self._mock_set_async_magics()  # fix magic broken by upper level init
 
     def _mock_set_async_magics(self):
-        these_magics = _async_magics
-
-        if getattr(self, "_mock_methods", None) is not None:
-            these_magics = _async_magics.intersection(self._mock_methods)
-            remove_magics = _async_magics - these_magics
-
-            for entry in remove_magics:
-                if entry in type(self).__dict__:
-                    # remove unneeded magic methods
-                    delattr(self, entry)
-
-        # don't overwrite existing attributes if called a second time
-        these_magics = these_magics - set(type(self).__dict__)
-
-        _type = type(self)
-        for entry in these_magics:
-            setattr(_type, entry, unittest.mock.MagicProxy(entry, self))
+        pass
 
     def mock_add_spec(self, *args, **kwargs):
-        unittest.mock.MagicMock.mock_add_spec(self, *args, **kwargs)
-        self._mock_set_async_magics()
+        pass
 
     def __setattr__(self, name, value):
         _mock_methods = getattr(self, '_mock_methods', None)
@@ -297,7 +230,7 @@ class AsyncMagicMixin:
                     original = value
 
                     def value(*args, **kwargs):
-                        return original(self, *args, **kwargs)
+                        pass
                 else:
                     unittest.mock._check_and_set_parent(self, value, None, name)
                     setattr(type(self), name, value)
@@ -439,10 +372,7 @@ class _AwaitEvent:
                      As a result, the mock should be awaited at least
                      ``skip + 1`` times.
         """
-        def predicate(mock):
-            return mock.await_count > skip
-
-        return (yield from self.wait_for(predicate))
+        pass
 
     @asyncio.coroutine
     def wait_next(self, skip=0):
@@ -457,12 +387,7 @@ class _AwaitEvent:
                      As a result, the mock should be awaited at least
                      ``skip + 1`` more times.
         """
-        await_count = self._mock.await_count
-
-        def predicate(mock):
-            return mock.await_count > await_count + skip
-
-        return (yield from self.wait_for(predicate))
+        pass
 
     @asyncio.coroutine
     def wait_for(self, predicate):
@@ -473,27 +398,11 @@ class _AwaitEvent:
                           will be interpreted as a boolean value.
                           The final predicate value is the return value.
         """
-        condition = self._get_condition()
-
-        try:
-            yield from condition.acquire()
-
-            def _predicate():
-                return predicate(self._mock)
-
-            return (yield from condition.wait_for(_predicate))
-        finally:
-            condition.release()
+        pass
 
     @asyncio.coroutine
     def _notify(self):
-        condition = self._get_condition()
-
-        try:
-            yield from condition.acquire()
-            condition.notify_all()
-        finally:
-            condition.release()
+        pass
 
     def _get_condition(self):
         """
@@ -505,14 +414,7 @@ class _AwaitEvent:
         inflexible. Instead, condition is created when user actually starts to
         use the mock.
         """
-        # No synchronization is needed:
-        #   - asyncio is thread unsafe
-        #   - there are no awaits here, method will be executed without
-        #   switching asyncio context.
-        if self._condition is None:
-            self._condition = asyncio.Condition()
-
-        return self._condition
+        pass
 
     def __bool__(self):
         return self._mock.await_count != 0
@@ -582,33 +484,7 @@ class CoroutineMock(Mock):
         self.__dict__['_mock_await_args_list'] = unittest.mock._CallList()
 
     def _mock_call(_mock_self, *args, **kwargs):
-        try:
-            result = super()._mock_call(*args, **kwargs)
-        except StopIteration as e:
-            side_effect = _mock_self.side_effect
-            if side_effect is not None and not callable(side_effect):
-                raise
-
-            result = asyncio.coroutine(_raise)(e)
-        except BaseException as e:
-            result = asyncio.coroutine(_raise)(e)
-
-        _call = _mock_self.call_args
-
-        @asyncio.coroutine
-        def proxy():
-            try:
-                if inspect.isawaitable(result):
-                    return (yield from result)
-                else:
-                    return result
-            finally:
-                _mock_self.await_count += 1
-                _mock_self.await_args = _call
-                _mock_self.await_args_list.append(_call)
-                yield from _mock_self.awaited._notify()
-
-        return proxy()
+        pass
 
     def assert_awaited(_mock_self):
         """
@@ -616,11 +492,7 @@ class CoroutineMock(Mock):
 
         .. versionadded:: 0.12
         """
-        self = _mock_self
-        if self.await_count == 0:
-            msg = ("Expected '%s' to have been awaited." %
-                   self._mock_name or 'mock')
-            raise AssertionError(msg)
+        pass
 
     def assert_awaited_once(_mock_self, *args, **kwargs):
         """
@@ -628,11 +500,7 @@ class CoroutineMock(Mock):
 
         .. versionadded:: 0.12
         """
-        self = _mock_self
-        if not self.await_count == 1:
-            msg = ("Expected '%s' to have been awaited once. Awaited %s times." %
-                   (self._mock_name or 'mock', self.await_count))
-            raise AssertionError(msg)
+        pass
 
     def assert_awaited_with(_mock_self, *args, **kwargs):
         """
@@ -640,20 +508,7 @@ class CoroutineMock(Mock):
 
         .. versionadded:: 0.12
         """
-        self = _mock_self
-        if self.await_args is None:
-            expected = self._format_mock_call_signature(args, kwargs)
-            raise AssertionError('Expected await: %s\nNot awaited' % (expected,))
-
-        def _error_message():
-            msg = self._format_mock_failure_message(args, kwargs)
-            return msg
-
-        expected = self._call_matcher((args, kwargs))
-        actual = self._call_matcher(self.await_args)
-        if expected != actual:
-            cause = expected if isinstance(expected, Exception) else None
-            raise AssertionError(_error_message()) from cause
+        pass
 
     def assert_awaited_once_with(_mock_self, *args, **kwargs):
         """
@@ -661,12 +516,7 @@ class CoroutineMock(Mock):
 
         .. versionadded:: 0.12
         """
-        self = _mock_self
-        if not self.await_count == 1:
-            msg = ("Expected '%s' to be awaited once. Awaited %s times." %
-                   (self._mock_name or 'mock', self.await_count))
-            raise AssertionError(msg)
-        return self.assert_awaited_with(*args, **kwargs)
+        pass
 
     def assert_any_await(_mock_self, *args, **kwargs):
         """
@@ -674,15 +524,7 @@ class CoroutineMock(Mock):
 
         .. versionadded:: 0.12
         """
-        self = _mock_self
-        expected = self._call_matcher((args, kwargs))
-        actual = [self._call_matcher(c) for c in self.await_args_list]
-        if expected not in actual:
-            cause = expected if isinstance(expected, Exception) else None
-            expected_string = self._format_mock_call_signature(args, kwargs)
-            raise AssertionError(
-                '%s await not found' % expected_string
-            ) from cause
+        pass
 
     def assert_has_awaits(_mock_self, calls, any_order=False):
         """
@@ -698,30 +540,7 @@ class CoroutineMock(Mock):
 
         .. versionadded:: 0.12
         """
-        self = _mock_self
-        expected = [self._call_matcher(c) for c in calls]
-        cause = expected if isinstance(expected, Exception) else None
-        all_awaits = unittest.mock._CallList(self._call_matcher(c) for c in self.await_args_list)
-        if not any_order:
-            if expected not in all_awaits:
-                raise AssertionError(
-                    'Awaits not found.\nExpected: %r\n'
-                    'Actual: %r' % (unittest.mock._CallList(calls), self.await_args_list)
-                ) from cause
-            return
-
-        all_awaits = list(all_awaits)
-
-        not_found = []
-        for kall in expected:
-            try:
-                all_awaits.remove(kall)
-            except ValueError:
-                not_found.append(kall)
-        if not_found:
-            raise AssertionError(
-                '%r not all found in await list' % (tuple(not_found),)
-            ) from cause
+        pass
 
     def assert_not_awaited(_mock_self):
         """
@@ -729,21 +548,13 @@ class CoroutineMock(Mock):
 
         .. versionadded:: 0.12
         """
-        self = _mock_self
-        if self.await_count != 0:
-            msg = ("Expected '%s' to not have been awaited. Awaited %s times." %
-                   (self._mock_name or 'mock', self.await_count))
-            raise AssertionError(msg)
+        pass
 
     def reset_mock(self, *args, **kwargs):
         """
         See :func:`unittest.mock.Mock.reset_mock()`
         """
-        super().reset_mock(*args, **kwargs)
-        self.awaited = _AwaitEvent(self)
-        self.await_count = 0
-        self.await_args = None
-        self.await_args_list = unittest.mock._CallList()
+        pass
 
 
 def create_autospec(spec, spec_set=False, instance=False, _parent=None,
@@ -760,116 +571,7 @@ def create_autospec(spec, spec_set=False, instance=False, _parent=None,
 
     .. versionadded:: 0.12
     """
-    if unittest.mock._is_list(spec):
-        spec = type(spec)
-
-    is_type = isinstance(spec, type)
-    is_coroutine_func = asyncio.iscoroutinefunction(spec)
-
-    _kwargs = {'spec': spec}
-    if spec_set:
-        _kwargs = {'spec_set': spec}
-    elif spec is None:
-        # None we mock with a normal mock without a spec
-        _kwargs = {}
-    if _kwargs and instance:
-        _kwargs['_spec_as_instance'] = True
-
-    _kwargs.update(kwargs)
-
-    Klass = MagicMock
-    if inspect.isdatadescriptor(spec):
-        _kwargs = {}
-    elif is_coroutine_func:
-        if instance:
-            raise RuntimeError("Instance can not be True when create_autospec "
-                               "is mocking a coroutine function")
-        Klass = CoroutineMock
-    elif not unittest.mock._callable(spec):
-        Klass = NonCallableMagicMock
-    elif is_type and instance and not unittest.mock._instance_callable(spec):
-        Klass = NonCallableMagicMock
-
-    _name = _kwargs.pop('name', _name)
-
-    _new_name = _name
-    if _parent is None:
-        _new_name = ''
-
-    mock = Klass(parent=_parent, _new_parent=_parent, _new_name=_new_name,
-                 name=_name, **_kwargs)
-
-    if isinstance(spec, unittest.mock.FunctionTypes):
-        wrapped_mock = mock
-        # _set_signature returns an object wrapping the mock, not the mock
-        # itself.
-        mock = unittest.mock._set_signature(mock, spec)
-        if is_coroutine_func:
-            # Can't wrap the mock with asyncio.coroutine because it doesn't
-            # detect a CoroWrapper as an awaitable in debug mode.
-            # It is safe to do so because the mock object wrapped by
-            # _set_signature returns the result of the CoroutineMock itself,
-            # which is a Coroutine (as defined in CoroutineMock._mock_call)
-            mock._is_coroutine = _is_coroutine
-            mock.awaited = _AwaitEvent(mock)
-            mock.await_count = 0
-            mock.await_args = None
-            mock.await_args_list = unittest.mock._CallList()
-
-            for a in ('assert_awaited',
-                      'assert_awaited_once',
-                      'assert_awaited_with',
-                      'assert_awaited_once_with',
-                      'assert_any_await',
-                      'assert_has_awaits',
-                      'assert_not_awaited'):
-                setattr(mock, a, getattr(wrapped_mock, a))
-    else:
-        unittest.mock._check_signature(spec, mock, is_type, instance)
-
-    if _parent is not None and not instance:
-        _parent._mock_children[_name] = mock
-
-    if is_type and not instance and 'return_value' not in kwargs:
-        mock.return_value = create_autospec(spec, spec_set, instance=True,
-                                            _name='()', _parent=mock)
-
-    for entry in dir(spec):
-        if unittest.mock._is_magic(entry):
-            continue
-        try:
-            original = getattr(spec, entry)
-        except AttributeError:
-            continue
-
-        kwargs = {'spec': original}
-        if spec_set:
-            kwargs = {'spec_set': original}
-
-        if not isinstance(original, unittest.mock.FunctionTypes):
-            new = unittest.mock._SpecState(original, spec_set, mock, entry,
-                                           instance)
-            mock._mock_children[entry] = new
-        else:
-            parent = mock
-            if isinstance(spec, unittest.mock.FunctionTypes):
-                parent = mock.mock
-
-            skipfirst = unittest.mock._must_skip(spec, entry, is_type)
-            kwargs['_eat_self'] = skipfirst
-            if asyncio.iscoroutinefunction(original):
-                child_klass = CoroutineMock
-            else:
-                child_klass = MagicMock
-            new = child_klass(parent=parent, name=entry, _new_name=entry,
-                              _new_parent=parent, **kwargs)
-            mock._mock_children[entry] = new
-            unittest.mock._check_signature(original, new, skipfirst=skipfirst)
-
-        if isinstance(new, unittest.mock.FunctionTypes):
-            setattr(mock, entry, new)
-
-    return mock
+    pass
 
 
 def mock_open(mock=None, read_data=''):
@@ -886,10 +588,7 @@ def mock_open(mock=None, read_data=''):
                       the file handle to return. This is an empty string by
                       default.
     """
-    if mock is None:
-        mock = MagicMock(name='open', spec=open)
-
-    return unittest.mock.mock_open(mock, read_data)
+    pass
 
 
 ANY = unittest.mock.ANY
@@ -897,19 +596,7 @@ DEFAULT = unittest.mock.sentinel.DEFAULT
 
 
 def _update_new_callable(patcher, new, new_callable):
-    if new == DEFAULT and not new_callable:
-        original = patcher.get_original()[0]
-        if isinstance(original, (classmethod, staticmethod)):
-            # the original object is the raw descriptor, if it's a classmethod
-            # or a static method, we need to unwrap it
-            original = original.__get__(None, object)
-
-        if asyncio.iscoroutinefunction(original):
-            patcher.new_callable = CoroutineMock
-        else:
-            patcher.new_callable = MagicMock
-
-    return patcher
+    pass
 
 
 # Documented in doc/asynctest.mock.rst
@@ -919,98 +606,7 @@ GLOBAL = PatchScope.GLOBAL
 
 
 def _decorate_coroutine_callable(func, new_patching):
-    if hasattr(func, 'patchings'):
-        func.patchings.append(new_patching)
-        return func
-
-    # Python 3.5 returns True for is_generator_func(new_style_coroutine) if
-    # there is an "await" statement in the function body, which is wrong. It is
-    # fixed in 3.6, but I can't find which commit fixes this.
-    # The only way to work correctly with 3.5 and 3.6 seems to use
-    # inspect.iscoroutinefunction()
-    is_generator_func = inspect.isgeneratorfunction(func)
-    is_coroutine_func = asyncio.iscoroutinefunction(func)
-    try:
-        is_native_coroutine_func = inspect.iscoroutinefunction(func)
-    except AttributeError:
-        is_native_coroutine_func = False
-
-    if not (is_generator_func or is_coroutine_func):
-        return None
-
-    patchings = [new_patching]
-
-    def patched_factory(*args, **kwargs):
-        # Patches must be copied for each instance of the coroutine, to avoid
-        # concurrency issues. If we don't do that the first coroutine instance
-        # to terminate will deactivate the patch and break the other
-        # coroutines.
-        # If one wants to ensure the same patch mock is used for concurrent
-        # coroutines, it must set it explicitly.
-        local_patchings = [patching.copy() for patching in patchings]
-        extra_args = []
-        patchers_to_exit = []
-        patch_dict_with_limited_scope = []
-
-        exc_info = tuple()
-        try:
-            for patching in local_patchings:
-                arg = patching.__enter__()
-                if patching.scope == LIMITED:
-                    patchers_to_exit.append(patching)
-                if isinstance(patching, _patch_dict):
-                    if patching.scope == GLOBAL:
-                        for limited_patching in patch_dict_with_limited_scope:
-                            if limited_patching.in_dict is patching.in_dict:
-                                limited_patching._keep_global_patch(patching)
-                    else:
-                        patch_dict_with_limited_scope.append(patching)
-                else:
-                    if patching.attribute_name is not None:
-                        kwargs.update(arg)
-                        if patching.new is DEFAULT:
-                            patching.new = arg[patching.attribute_name]
-                    elif patching.new is DEFAULT:
-                        patching.mock_to_reuse = arg
-                        extra_args.append(arg)
-
-            args += tuple(extra_args)
-            gen = func(*args, **kwargs)
-            return _PatchedGenerator(gen, local_patchings,
-                                     asyncio.iscoroutinefunction(func))
-        except BaseException:
-            if patching not in patchers_to_exit and _is_started(patching):
-                # the patcher may have been started, but an exception
-                # raised whilst entering one of its additional_patchers
-                patchers_to_exit.append(patching)
-            # Pass the exception to __exit__
-            exc_info = sys.exc_info()
-            # re-raise the exception
-            raise
-        finally:
-            for patching in reversed(patchers_to_exit):
-                patching.__exit__(*exc_info)
-
-    # wrap the factory in a native coroutine or a generator to respect
-    # introspection.
-    if is_native_coroutine_func:
-        # inspect.iscoroutinefunction() returns True
-        patched = _make_native_coroutine(patched_factory)
-    elif is_generator_func:
-        # inspect.isgeneratorfunction() returns True
-        def patched_generator(*args, **kwargs):
-            return (yield from patched_factory(*args, **kwargs))
-
-        patched = patched_generator
-
-        if is_coroutine_func:
-            # asyncio.iscoroutinefunction() returns True
-            patched = asyncio.coroutine(patched)
-    else:
-        patched = patched_factory
-
-    patched.patchings = patchings
-    return functools.wraps(func)(patched)
+    pass
 
 
 class _PatchedGenerator(asyncio.coroutines.CoroWrapper):
@@ -1028,16 +624,10 @@ class _PatchedGenerator(asyncio.coroutines.CoroWrapper):
         # GLOBAL patches have been started in the _patch/patched() wrapper
 
     def _limited_patchings_stack(self):
-        with contextlib.ExitStack() as stack:
-            for patching in self.limited_patchings:
-                stack.enter_context(patching)
-
-            return stack.pop_all()
+        pass
 
     def _stop_global_patchings(self):
-        for patching in reversed(self.global_patchings):
-            if _is_started(patching):
-                patching.stop()
+        pass
 
     def __repr__(self):
         return repr(self.generator)
@@ -1052,19 +642,13 @@ class _PatchedGenerator(asyncio.coroutines.CoroWrapper):
             raise
 
     def send(self, value):
-        with self._limited_patchings_stack():
-            return super().send(value)
+        pass
 
     def throw(self, exc, value=None, traceback=None):
-        with self._limited_patchings_stack():
-            return self.gen.throw(exc, value, traceback)
+        pass
 
     def close(self):
-        try:
-            with self._limited_patchings_stack():
-                return self.gen.close()
-        finally:
-            self._stop_global_patchings()
+        pass
 
     def __del__(self):
         # The generator/coroutine is deleted before it terminated, we must
@@ -1079,16 +663,7 @@ class _patch(unittest.mock._patch):
         self.mock_to_reuse = None
 
     def copy(self):
-        patcher = _patch(
-            self.getter, self.attribute, self.new, self.spec,
-            self.create, self.spec_set,
-            self.autospec, self.new_callable, self.kwargs,
-            scope=self.scope)
-        patcher.attribute_name = self.attribute_name
-        patcher.additional_patchers = [
-            p.copy() for p in self.additional_patchers
-        ]
-        return patcher
+        pass
 
     def __enter__(self):
         # When patching a coroutine, we reuse the same mock object
@@ -1107,38 +682,10 @@ class _patch(unittest.mock._patch):
     def _perform_patch(self):
         # This will intercept the result of super().__enter__() if we need to
         # override the default behavior (ie: we need to use our own autospec).
-        original, local = self.get_original()
-        result = super().__enter__()
-
-        if self.autospec is None or not self.autospec:
-            # no need to override the default behavior
-            return result
-
-        if self.autospec is True:
-            autospec = original
-        else:
-            autospec = self.autospec
-
-        new = create_autospec(autospec, spec_set=bool(self.spec_set),
-                              _name=self.attribute, **self.kwargs)
-
-        self.temp_original = original
-        self.is_local = local
-        setattr(self.target, self.attribute, new)
-
-        if self.attribute_name is not None:
-            if self.new is DEFAULT:
-                result[self.attribute_name] = new
-            return result
-
-        return new
+        pass
 
     def decorate_callable(self, func):
-        wrapped = _decorate_coroutine_callable(func, self)
-        if wrapped is None:
-            return super().decorate_callable(func)
-        else:
-            return wrapped
+        pass
 
 
 def patch(target, new=DEFAULT, spec=None, create=False, spec_set=None,
@@ -1218,55 +765,18 @@ def patch(target, new=DEFAULT, spec=None, create=False, spec_set=None,
     .. versionadded:: 0.13 patchs are now associated with a generator or
                       coroutine instance instead of the function.
     """
-    getter, attribute = unittest.mock._get_target(target)
-    patcher = _patch(getter, attribute, new, spec, create, spec_set, autospec,
-                     new_callable, kwargs, scope=scope)
-
-    return _update_new_callable(patcher, new, new_callable)
+    pass
 
 
 def _patch_object(target, attribute, new=DEFAULT, spec=None, create=False,
                   spec_set=None, autospec=None, new_callable=None,
                   scope=GLOBAL, **kwargs):
-    patcher = _patch(lambda: target, attribute, new, spec, create, spec_set,
-                     autospec, new_callable, kwargs, scope=scope)
-
-    return _update_new_callable(patcher, new, new_callable)
+    pass
 
 
 def _patch_multiple(target, spec=None, create=False, spec_set=None,
                     autospec=None, new_callable=None, scope=GLOBAL, **kwargs):
-    if type(target) is str:
-        def getter():
-            return unittest.mock._importer(target)
-    else:
-        def getter():
-            return target
-
-    if not kwargs:
-        raise ValueError('Must supply at least one keyword argument with '
-                         'patch.multiple')
-
-    items = list(kwargs.items())
-    attribute, new = items[0]
-    patcher = _patch(getter, attribute, new, spec, create, spec_set, autospec,
-                     new_callable, {}, scope=scope)
-
-    patcher.attribute_name = attribute
-    for attribute, new in items[1:]:
-        this_patcher = _patch(getter, attribute, new, spec, create, spec_set,
-                              autospec, new_callable, {}, scope=scope)
-        this_patcher.attribute_name = attribute
-        patcher.additional_patchers.append(this_patcher)
-
-    def _update(patcher):
-        return _update_new_callable(patcher, patcher.new, new_callable)
-
-    patcher = _update(patcher)
-    patcher.additional_patchers = list(map(_update,
-                                           patcher.additional_patchers))
-
-    return patcher
+    pass
 
 
 class _patch_dict(unittest.mock._patch_dict):
@@ -1279,23 +789,13 @@ class _patch_dict(unittest.mock._patch_dict):
         self._global_patchings = []
 
     def copy(self):
-        patcher = _patch_dict(self.in_dict, self.values, self.clear,
-                              self.scope)
-        patcher._global_patchings = [p.copy() for p in self._global_patchings]
-        return patcher
+        pass
 
     def _keep_global_patch(self, other_patching):
-        self._global_patchings.append(other_patching)
+        pass
 
     def decorate_class(self, klass):
-        for attr in dir(klass):
-            attr_value = getattr(klass, attr)
-            if (attr.startswith(patch.TEST_PREFIX) and
-                    hasattr(attr_value, "__call__")):
-                decorator = _patch_dict(self.in_dict, self.values, self.clear)
-                decorated = decorator(attr_value)
-                setattr(klass, attr, decorated)
-        return klass
+        pass
 
     def __call__(self, func):
         if isinstance(func, type):
@@ -1308,57 +808,10 @@ class _patch_dict(unittest.mock._patch_dict):
             return wrapper
 
     def _patch_dict(self):
-        self._is_started = True
-
-        # Since Python 3.7.3, the moment when a dict specified by a target
-        # string has been corrected. (see #115)
-        if isinstance(self.in_dict, str):
-            self.in_dict = unittest.mock._importer(self.in_dict)
-
-        try:
-            self._original = self.in_dict.copy()
-        except AttributeError:
-            # dict like object with no copy method
-            # must support iteration over keys
-            self._original = {}
-            for key in self.in_dict:
-                self._original[key] = self.in_dict[key]
-
-        if self.clear:
-            _clear_dict(self.in_dict)
-
-        try:
-            self.in_dict.update(self.values)
-        except AttributeError:
-            # dict like object with no update method
-            for key in self.values:
-                self.in_dict[key] = self.values[key]
+        pass
 
     def _unpatch_dict(self):
-        self._is_started = False
-
-        if self.scope == LIMITED:
-            # add to self.values the updated values which where not in
-            # the original dict, as the patch may be reactivated
-            for key in self.in_dict:
-                if (key not in self._original or
-                        self._original[key] is not self.in_dict[key]):
-                    self.values[key] = self.in_dict[key]
-
-        _clear_dict(self.in_dict)
-
-        originals = [self._original]
-        for patching in self._global_patchings:
-            if patching._is_started:
-                # keep the values of global patches
-                originals.append(patching.values)
-
-        for original in originals:
-            try:
-                self.in_dict.update(original)
-            except AttributeError:
-                for key in original:
-                    self.in_dict[key] = original[key]
+        pass
 
 
 _clear_dict = unittest.mock._clear_dict
@@ -1403,6 +856,4 @@ def return_once(value, then=None):
 
     .. versionadded:: 0.4
     """
-    yield value
-    while True:
-        yield then
+    pass

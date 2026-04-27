@@ -67,53 +67,25 @@ class _Policy(asyncio.AbstractEventLoopPolicy):
     # run the test, so the "original default loop" is not even created by the
     # policy).
     def get_event_loop(self):
-        if self.forbid_get_event_loop:
-            raise AssertionError("TestCase.forbid_get_event_loop is True, "
-                                 "asyncio.get_event_loop() must not be called")
-        elif self.loop:
-            return self.loop
-        else:
-            return self.original_policy.get_event_loop()
+        pass
 
     def new_event_loop(self):
-        return self.original_policy.new_event_loop()
+        pass
 
     def set_event_loop(self, loop):
-        result = self.original_policy.set_event_loop(loop)
-        self.loop = loop
-        return result
+        pass
 
     def _check_unix(self):
-        if not hasattr(asyncio, "SafeChildWatcher"):
-            raise NotImplementedError
+        pass
 
     def get_child_watcher(self):
-        self._check_unix()
-        if self.loop:
-            if self.watcher is None:
-                self.watcher = asyncio.SafeChildWatcher()
-                self.watcher.attach_loop(self.loop)
-
-            return self.watcher
-        else:
-            return self.original_policy.get_child_watcher()
+        pass
 
     def set_child_watcher(self, watcher):
-        self._check_unix()
-        if self.loop:
-            result = self.original_policy.set_child_watcher(watcher)
-            self.watcher = watcher
-            return result
-        else:
-            return self.original_policy.set_child_watcher(watcher)
+        pass
 
     def reset_watcher(self):
-        if self.watcher:
-            self.watcher.close()
-            # force the original policy to reissue a child watcher next time
-            # get_child_watcher() is called, which effectively attach the loop
-            # to the new watcher. That's the best we can do so far
-            self.original_policy.set_child_watcher(None)
+        pass
 
 
 class TestCase(unittest.TestCase):
@@ -185,189 +157,38 @@ class TestCase(unittest.TestCase):
     loop = None
 
     def _init_loop(self):
-        if self.use_default_loop:
-            self.loop = asyncio.get_event_loop()
-            loop = None
-        else:
-            loop = self.loop = asyncio.new_event_loop()
-
-        policy = _Policy(asyncio.get_event_loop_policy(),
-                         loop, self.forbid_get_event_loop)
-
-        asyncio.set_event_loop_policy(policy)
-
-        self.loop = self._patch_loop(self.loop)
+        pass
 
     def _unset_loop(self):
-        policy = asyncio.get_event_loop_policy()
-
-        if not self.use_default_loop:
-            if sys.version_info >= (3, 6):
-                self.loop.run_until_complete(self.loop.shutdown_asyncgens())
-            self.loop.close()
-            policy.reset_watcher()
-
-        asyncio.set_event_loop_policy(policy.original_policy)
-        self.loop = None
+        pass
 
     def _patch_loop(self, loop):
-        if hasattr(loop, '_asynctest_ran'):
-            # The loop is already patched
-            return loop
-
-        loop._asynctest_ran = False
-
-        def wraps(method):
-            @functools.wraps(method)
-            def wrapper(self, *args, **kwargs):
-                try:
-                    return method(*args, **kwargs)
-                finally:
-                    loop._asynctest_ran = True
-
-            return types.MethodType(wrapper, loop)
-
-        for method in ('run_forever', 'run_until_complete', ):
-            setattr(loop, method, wraps(getattr(loop, method)))
-
-        if isinstance(loop, asyncio.selector_events.BaseSelectorEventLoop):
-            loop._selector = asynctest.selector.TestSelector(loop._selector)
-
-        return loop
+        pass
 
     def _setUp(self):
-        self._init_loop()
-
-        # initialize post-test checks
-        test = getattr(self, self._testMethodName)
-        checker = getattr(test, asynctest._fail_on._FAIL_ON_ATTR, None)
-        self._checker = checker or asynctest._fail_on._fail_on()
-        self._checker.before_test(self)
-
-        if asyncio.iscoroutinefunction(self.setUp):
-            self.loop.run_until_complete(self.setUp())
-        else:
-            self.setUp()
-
-        # don't take into account if the loop ran during setUp
-        self.loop._asynctest_ran = False
+        pass
 
     def _tearDown(self):
-        if asyncio.iscoroutinefunction(self.tearDown):
-            self.loop.run_until_complete(self.tearDown())
-        else:
-            self.tearDown()
-
-        # post-test checks
-        self._checker.check_test(self)
+        pass
 
     # Override unittest.TestCase methods which call setUp() and tearDown()
     def run(self, result=None):
-        orig_result = result
-        if result is None:
-            result = self.defaultTestResult()
-            startTestRun = getattr(result, 'startTestRun', None)
-            if startTestRun is not None:
-                startTestRun()
-
-        result.startTest(self)
-
-        testMethod = getattr(self, self._testMethodName)
-        if (getattr(self.__class__, "__unittest_skip__", False) or
-                getattr(testMethod, "__unittest_skip__", False)):
-            # If the class or method was skipped.
-            try:
-                skip_why = (getattr(self.__class__, '__unittest_skip_why__', '') or
-                            getattr(testMethod, '__unittest_skip_why__', ''))
-                self._addSkip(result, self, skip_why)
-            finally:
-                result.stopTest(self)
-            return
-        expecting_failure = getattr(testMethod,
-                                    "__unittest_expecting_failure__", False)
-        outcome = unittest.case._Outcome(result)
-        try:
-            self._outcome = outcome
-
-            with outcome.testPartExecutor(self):
-                self._setUp()
-            if outcome.success:
-                outcome.expecting_failure = expecting_failure
-                with outcome.testPartExecutor(self, isTest=True):
-                    self._run_test_method(testMethod)
-                outcome.expecting_failure = False
-                with outcome.testPartExecutor(self):
-                    self._tearDown()
-
-            self.loop.run_until_complete(self.doCleanups())
-            self._unset_loop()
-            for test, reason in outcome.skipped:
-                self._addSkip(result, test, reason)
-            self._feedErrorsToResult(result, outcome.errors)
-            if outcome.success:
-                if expecting_failure:
-                    if outcome.expectedFailure:
-                        self._addExpectedFailure(result, outcome.expectedFailure)
-                    else:
-                        self._addUnexpectedSuccess(result)
-                else:
-                    result.addSuccess(self)
-            return result
-        finally:
-            result.stopTest(self)
-            if orig_result is None:
-                stopTestRun = getattr(result, 'stopTestRun', None)
-                if stopTestRun is not None:
-                    stopTestRun()
-
-            # explicitly break reference cycles:
-            # outcome.errors -> frame -> outcome -> outcome.errors
-            # outcome.expectedFailure -> frame -> outcome -> outcome.expectedFailure
-            outcome.errors.clear()
-            outcome.expectedFailure = None
-
-            # clear the outcome, no more needed
-            self._outcome = None
+        pass
 
     def debug(self):
-        self._setUp()
-        try:
-            self._run_test_method(getattr(self, self._testMethodName))
-            self._tearDown()
-
-            while self._cleanups:
-                function, args, kwargs = self._cleanups.pop(-1)
-                if asyncio.iscoroutinefunction(function):
-                    self.loop.run_until_complete(function(*args, **kwargs))
-                else:
-                    function(*args, **kwargs)
-        except Exception:
-            raise
-        finally:
-            self._unset_loop()
+        pass
 
     def _run_test_method(self, method):
         # If the method is a coroutine or returns a coroutine, run it on the
         # loop
-        result = method()
-        if asyncio.iscoroutine(result):
-            self.loop.run_until_complete(result)
+        pass
 
     @asyncio.coroutine
     def doCleanups(self):
         """
         Execute all cleanup functions. Normally called for you after tearDown.
         """
-        outcome = self._outcome or unittest.mock._Outcome()
-        while self._cleanups:
-            function, args, kwargs = self._cleanups.pop()
-            with outcome.testPartExecutor(self):
-                if asyncio.iscoroutinefunction(function):
-                    yield from function(*args, **kwargs)
-                else:
-                    function(*args, **kwargs)
-
-        return outcome.success
+        pass
 
     def addCleanup(self, function, *args, **kwargs):
         """
@@ -375,7 +196,7 @@ class TestCase(unittest.TestCase):
         completed. If function is a coroutine function, it will run on the loop
         before it's cleaned.
         """
-        return super().addCleanup(function, *args, **kwargs)
+        pass
 
     @asyncio.coroutine
     def assertAsyncRaises(self, exception, awaitable):
@@ -390,8 +211,7 @@ class TestCase(unittest.TestCase):
 
         :see: :meth:`unittest.TestCase.assertRaises()`
         """
-        with self.assertRaises(exception):
-            return (yield from awaitable)
+        pass
 
     @asyncio.coroutine
     def assertAsyncRaisesRegex(self, exception, regex, awaitable):
@@ -401,8 +221,7 @@ class TestCase(unittest.TestCase):
 
         :see: :meth:`unittest.TestCase.assertRaisesRegex()`
         """
-        with self.assertRaisesRegex(exception, regex):
-            return (yield from awaitable)
+        pass
 
     @asyncio.coroutine
     def assertAsyncWarns(self, warning, awaitable):
@@ -412,8 +231,7 @@ class TestCase(unittest.TestCase):
 
         :see: :meth:`unittest.TestCase.assertWarns()`
         """
-        with self.assertWarns(warning):
-            return (yield from awaitable)
+        pass
 
     @asyncio.coroutine
     def assertAsyncWarnsRegex(self, warning, regex, awaitable):
@@ -423,8 +241,7 @@ class TestCase(unittest.TestCase):
 
         :see: :meth:`unittest.TestCase.assertWarnsRegex()`
         """
-        with self.assertWarnsRegex(warning, regex):
-            return (yield from awaitable)
+        pass
 
 
 class FunctionTestCase(TestCase, unittest.FunctionTestCase):
@@ -442,9 +259,7 @@ class ClockedTestCase(TestCase):
     The clock will only advance when :meth:`advance()` is called.
     """
     def _init_loop(self):
-        super()._init_loop()
-        self.loop.time = functools.wraps(self.loop.time)(lambda: self._time)
-        self._time = 0
+        pass
 
     @asyncio.coroutine
     def advance(self, seconds):
@@ -464,47 +279,18 @@ class ClockedTestCase(TestCase):
         executed at ``t + 1``. Hence, it will run at ``t = 3``. The callback as
         been called on time.
         """
-        if seconds < 0:
-            raise ValueError(
-                'Cannot go back in time ({} seconds)'.format(seconds))
-
-        yield from self._drain_loop()
-
-        target_time = self._time + seconds
-        while True:
-            next_time = self._next_scheduled()
-            if next_time is None or next_time > target_time:
-                break
-
-            self._time = next_time
-            yield from self._drain_loop()
-
-        self._time = target_time
-        yield from self._drain_loop()
+        pass
 
     def _next_scheduled(self):
-        try:
-            return self.loop._scheduled[0]._when
-        except IndexError:
-            return None
+        pass
 
     @asyncio.coroutine
     def _drain_loop(self):
-        while True:
-            next_time = self._next_scheduled()
-            if not self.loop._ready and (next_time is None or
-                                         next_time > self._time):
-                break
-
-            yield from asyncio.sleep(0)
-            self.loop._TestCase_asynctest_ran = True
+        pass
 
 
 def ignore_loop(func=None):
     """
     Ignore the error case where the loop did not run during the test.
     """
-    warnings.warn("ignore_loop() is deprecated in favor of "
-                  "fail_on(unused_loop=False)", DeprecationWarning)
-    checker = asynctest._fail_on._fail_on({"unused_loop": False})
-    return checker if func is None else checker(func)
+    pass
